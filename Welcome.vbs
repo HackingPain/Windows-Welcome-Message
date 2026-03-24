@@ -80,12 +80,75 @@ If name = "" Then
     End If
 End If
 
+' Build time-aware greeting
+Dim currentHour, greeting, dayName
+currentHour = Hour(Now)
+If currentHour < 12 Then
+    greeting = "Good morning"
+ElseIf currentHour < 17 Then
+    greeting = "Good afternoon"
+Else
+    greeting = "Good evening"
+End If
+
+' Get day of week name
+dayName = WeekdayName(Weekday(Now))
+
+' Filter messages by day-specific tags, then pick randomly
+Dim eligible(), eligibleCount
+eligibleCount = 0
+ReDim eligible(UBound(messages))
+
+Dim m
+For Each m In messages
+    Dim tag, tagEnd, msgBody
+    If Left(m, 1) = "[" Then
+        tagEnd = InStr(m, "]")
+        If tagEnd > 0 Then
+            tag = LCase(Mid(m, 2, tagEnd - 2))
+            msgBody = Trim(Mid(m, tagEnd + 1))
+            ' Check if today matches the tag
+            If tag = LCase(dayName) Or tag = LCase(Left(dayName, 3)) Then
+                eligible(eligibleCount) = msgBody
+                eligibleCount = eligibleCount + 1
+            End If
+        Else
+            eligible(eligibleCount) = m
+            eligibleCount = eligibleCount + 1
+        End If
+    Else
+        eligible(eligibleCount) = m
+        eligibleCount = eligibleCount + 1
+    End If
+Next
+
+' If no day-specific messages matched, use all non-tagged messages
+If eligibleCount = 0 Then
+    For Each m In messages
+        If Left(m, 1) <> "[" Then
+            eligible(eligibleCount) = m
+            eligibleCount = eligibleCount + 1
+        End If
+    Next
+End If
+
+' If still nothing, use a default
+If eligibleCount = 0 Then
+    eligibleCount = 1
+    eligible(0) = "Welcome, {name}!"
+End If
+
 ' Pick a random message
 Randomize
 Dim idx
-idx = Int((UBound(messages) + 1) * Rnd)
+idx = Int(eligibleCount * Rnd)
 Dim finalMessage
-finalMessage = Replace(messages(idx), "{name}", name)
+finalMessage = eligible(idx)
+
+' Replace all placeholders
+finalMessage = Replace(finalMessage, "{name}", name)
+finalMessage = Replace(finalMessage, "{greeting}", greeting)
+finalMessage = Replace(finalMessage, "{day}", dayName)
 
 ' Create speech object
 Dim speech

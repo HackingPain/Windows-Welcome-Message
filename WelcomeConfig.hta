@@ -109,7 +109,7 @@
     Dim fso, configPath
 
     Sub Window_OnLoad()
-        window.resizeTo 520, 620
+        window.resizeTo 520, 660
         Set fso = CreateObject("Scripting.FileSystemObject")
         configPath = fso.GetParentFolderName(document.location.pathname) & "\config.ini"
         LoadVoices
@@ -259,7 +259,28 @@
                 Exit For
             End If
         Next
+        ' Resolve placeholders
+        Dim greet, hr, dn
+        hr = Hour(Now)
+        If hr < 12 Then
+            greet = "Good morning"
+        ElseIf hr < 17 Then
+            greet = "Good afternoon"
+        Else
+            greet = "Good evening"
+        End If
+        dn = WeekdayName(Weekday(Now))
+
+        ' Strip day tag if present
+        If Left(firstMsg, 1) = "[" Then
+            Dim tagEnd
+            tagEnd = InStr(firstMsg, "]")
+            If tagEnd > 0 Then firstMsg = Trim(Mid(firstMsg, tagEnd + 1))
+        End If
+
         firstMsg = Replace(firstMsg, "{name}", nm)
+        firstMsg = Replace(firstMsg, "{greeting}", greet)
+        firstMsg = Replace(firstMsg, "{day}", dn)
 
         speech.Speak firstMsg
         Set speech = Nothing
@@ -327,8 +348,10 @@
         </div>
         <div style="margin-top:10px">
             <label>Messages:</label>
-            <div class="hint" style="margin-bottom:4px">One message per line. Use <b>{name}</b> as a placeholder. A random one is picked each time.</div>
-            <textarea id="messagesBox" placeholder="Welcome, {name}! Have a wonderful day!"></textarea>
+            <div class="hint" style="margin-bottom:4px">One message per line. A random one is picked each time. Placeholders:<br/>
+            <b>{name}</b> = person's name &nbsp; <b>{greeting}</b> = Good morning/afternoon/evening &nbsp; <b>{day}</b> = day of week<br/>
+            Prefix with <b>[Monday]</b>, <b>[Friday]</b>, etc. to make a message only play on that day.</div>
+            <textarea id="messagesBox" placeholder="{greeting}, {name}! Have a wonderful day!&#10;[Friday] Happy Friday, {name}!"></textarea>
         </div>
     </div>
 

@@ -5,7 +5,7 @@ A text-to-speech welcome greeting for Windows that speaks a personalized message
 ## Quick Start
 
 1. **Download** this folder to any Windows PC
-2. **Double-click `WelcomeConfig.hta`** to open the settings GUI
+2. **Double-click `Setup.bat`** (or `WelcomeConfig.hta` directly) to open the settings GUI
 3. Set your name, messages, voice, speed, and volume
 4. Click **"Add to Startup"** to auto-run at login
 5. Click **Preview** to hear it, then **Save**
@@ -16,6 +16,7 @@ That's it. Works on any Windows 7/8/10/11 machine with no installs needed.
 
 | File | Purpose |
 |------|---------|
+| `Setup.bat` | Double-click to launch the config GUI (easy entry point) |
 | `Welcome.vbs` | Main script — reads `config.ini` and speaks the greeting |
 | `WelcomeConfig.hta` | GUI settings editor (name, messages, voice, speed, volume, startup install) |
 | `config.ini` | Configuration file (edit by hand or use the GUI) |
@@ -35,7 +36,8 @@ That's it. Works on any Windows 7/8/10/11 machine with no installs needed.
 Double-click to open. You can:
 
 - **Name** — Set a custom name or leave blank to auto-detect from your Windows username
-- **Messages** — Add multiple messages (one per line). Use `{name}` as a placeholder. A random one is picked each time
+- **Messages** — Add multiple messages (one per line). A random one is picked each time. Placeholders: `{name}`, `{greeting}` (time-aware), `{day}` (day of week)
+- **Day-specific messages** — Prefix with `[Monday]`, `[Friday]`, etc. to make a message only play on that day
 - **Voice** — Pick from any installed Windows voice (David, Zira, Mark, etc.)
 - **Speed** — Adjust from -10 (very slow) to 10 (very fast)
 - **Volume** — Adjust from 0 to 100
@@ -57,9 +59,13 @@ rate=0
 # Volume: 0 to 100
 volume=100
 
-# Messages — use {name} for the person's name
-message=Welcome, {name}! You turn boo-boos into woo-hoos!
+# Messages — placeholders: {name}, {greeting}, {day}
+message={greeting}, {name}! You turn boo-boos into woo-hoos!
 message=Hey there, {name}! Ready to make today great?
+
+# Day-specific messages (only play on that day)
+message=[Monday] Rise and shine, {name}! Let's conquer this week!
+message=[Friday] Happy Friday, {name}! You made it!
 ```
 
 ## How It Works
