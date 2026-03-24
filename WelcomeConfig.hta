@@ -1,0 +1,366 @@
+<html>
+<head>
+<title>Welcome Message Configuration</title>
+<HTA:APPLICATION
+    ID="WelcomeConfig"
+    APPLICATIONNAME="WelcomeConfig"
+    BORDER="dialog"
+    BORDERSTYLE="normal"
+    INNERBORDER="no"
+    SCROLL="no"
+    MAXIMIZEBUTTON="no"
+    SELECTION="no"
+    SINGLEINSTANCE="yes"
+/>
+<style>
+    body {
+        font-family: Segoe UI, Tahoma, sans-serif;
+        font-size: 13px;
+        background: #f0f0f0;
+        margin: 0;
+        padding: 15px;
+        color: #333;
+    }
+    h2 {
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        color: #1a1a2e;
+        border-bottom: 2px solid #0078d4;
+        padding-bottom: 6px;
+    }
+    .section {
+        background: white;
+        border: 1px solid #d0d0d0;
+        border-radius: 4px;
+        padding: 12px;
+        margin-bottom: 10px;
+    }
+    .section-title {
+        font-weight: bold;
+        font-size: 13px;
+        color: #0078d4;
+        margin-bottom: 8px;
+    }
+    label {
+        display: inline-block;
+        width: 70px;
+        font-weight: 600;
+    }
+    input[type=text], select, textarea {
+        padding: 4px 6px;
+        border: 1px solid #aaa;
+        border-radius: 3px;
+        font-family: Segoe UI, Tahoma, sans-serif;
+        font-size: 13px;
+    }
+    input[type=text] { width: 340px; }
+    select { width: 354px; }
+    textarea {
+        width: 97%;
+        height: 90px;
+        resize: vertical;
+    }
+    .slider-row {
+        margin: 6px 0;
+    }
+    .slider-row label {
+        width: 70px;
+    }
+    .slider-val {
+        display: inline-block;
+        width: 30px;
+        text-align: center;
+        font-weight: bold;
+    }
+    .btn {
+        padding: 6px 18px;
+        border: 1px solid #888;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 13px;
+        font-family: Segoe UI, Tahoma, sans-serif;
+    }
+    .btn-primary {
+        background: #0078d4;
+        color: white;
+        border-color: #005a9e;
+    }
+    .btn-primary:hover { background: #005a9e; }
+    .btn:hover { background: #e0e0e0; }
+    .btn-row {
+        text-align: right;
+        margin-top: 10px;
+    }
+    .btn-row .btn { margin-left: 6px; }
+    .hint {
+        color: #777;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+    .status {
+        color: green;
+        font-weight: bold;
+        margin-right: 10px;
+        display: none;
+    }
+</style>
+
+<script language="VBScript">
+    Dim fso, configPath
+
+    Sub Window_OnLoad()
+        window.resizeTo 520, 620
+        Set fso = CreateObject("Scripting.FileSystemObject")
+        configPath = fso.GetParentFolderName(document.location.pathname) & "\config.ini"
+        LoadVoices
+        LoadConfig
+    End Sub
+
+    Sub LoadVoices()
+        On Error Resume Next
+        Dim speech, voices, i
+        Set speech = CreateObject("SAPI.SpVoice")
+        Set voices = speech.GetVoices
+        Dim sel
+        Set sel = document.getElementById("voiceSelect")
+        ' Add default option
+        Dim opt
+        Set opt = document.createElement("option")
+        opt.value = ""
+        opt.text = "(System Default)"
+        sel.Add opt
+        If voices.Count > 0 Then
+            For i = 0 To voices.Count - 1
+                Set opt = document.createElement("option")
+                opt.value = voices.Item(i).GetDescription
+                opt.text = voices.Item(i).GetDescription
+                sel.Add opt
+            Next
+        End If
+        Set speech = Nothing
+    End Sub
+
+    Sub LoadConfig()
+        If Not fso.FileExists(configPath) Then Exit Sub
+        Dim file, line, key, value, msgs
+        Set file = fso.OpenTextFile(configPath, 1)
+        msgs = ""
+        Do While Not file.AtEndOfStream
+            line = Trim(file.ReadLine)
+            If InStr(line, "=") > 0 And Left(line, 1) <> "#" Then
+                key = Trim(Left(line, InStr(line, "=") - 1))
+                value = Trim(Mid(line, InStr(line, "=") + 1))
+                Select Case LCase(key)
+                    Case "name"
+                        document.getElementById("nameInput").value = value
+                    Case "voice"
+                        SelectVoice value
+                    Case "rate"
+                        document.getElementById("rateSlider").value = value
+                        document.getElementById("rateVal").innerText = value
+                    Case "volume"
+                        document.getElementById("volSlider").value = value
+                        document.getElementById("volVal").innerText = value
+                    Case "message"
+                        If msgs <> "" Then msgs = msgs & vbCrLf
+                        msgs = msgs & value
+                End Select
+            End If
+        Loop
+        file.Close
+        document.getElementById("messagesBox").value = msgs
+    End Sub
+
+    Sub SelectVoice(voiceName)
+        Dim sel, i
+        Set sel = document.getElementById("voiceSelect")
+        For i = 0 To sel.options.length - 1
+            If InStr(1, sel.options(i).value, voiceName, 1) > 0 Then
+                sel.selectedIndex = i
+                Exit For
+            End If
+        Next
+    End Sub
+
+    Sub SaveConfig()
+        Dim file
+        Set file = fso.CreateTextFile(configPath, True)
+        file.WriteLine "# Windows Welcome Message Configuration"
+        file.WriteLine "# Edit this file or use WelcomeConfig.hta for a GUI editor."
+        file.WriteLine ""
+        file.WriteLine "# Name to greet (leave blank to auto-detect from Windows username)"
+        file.WriteLine "name=" & document.getElementById("nameInput").value
+        file.WriteLine ""
+        file.WriteLine "# Voice name (partial match)"
+        file.WriteLine "voice=" & document.getElementById("voiceSelect").value
+        file.WriteLine ""
+        file.WriteLine "# Speech rate: -10 (slowest) to 10 (fastest)"
+        file.WriteLine "rate=" & document.getElementById("rateSlider").value
+        file.WriteLine ""
+        file.WriteLine "# Volume: 0 (silent) to 100 (loudest)"
+        file.WriteLine "volume=" & document.getElementById("volSlider").value
+        file.WriteLine ""
+        file.WriteLine "# Messages (one per line). Use {name} for the person's name."
+        Dim msgs, lines, i
+        msgs = document.getElementById("messagesBox").value
+        lines = Split(msgs, vbLf)
+        For i = 0 To UBound(lines)
+            Dim ln
+            ln = Trim(Replace(lines(i), vbCr, ""))
+            If ln <> "" Then
+                file.WriteLine "message=" & ln
+            End If
+        Next
+        file.Close
+
+        Dim st
+        Set st = document.getElementById("statusMsg")
+        st.style.display = "inline"
+        st.innerText = "Saved!"
+        window.setTimeout "HideStatus", 2000
+    End Sub
+
+    Sub HideStatus()
+        document.getElementById("statusMsg").style.display = "none"
+    End Sub
+
+    Sub PreviewVoice()
+        On Error Resume Next
+        Dim speech, voices, voiceName, i, nm, msg, msgLines, idx
+        Set speech = CreateObject("SAPI.SpVoice")
+
+        voiceName = document.getElementById("voiceSelect").value
+        If voiceName <> "" Then
+            Set voices = speech.GetVoices
+            For i = 0 To voices.Count - 1
+                If InStr(1, voices.Item(i).GetDescription, voiceName, 1) > 0 Then
+                    Set speech.Voice = voices.Item(i)
+                    Exit For
+                End If
+            Next
+        End If
+
+        speech.Rate = CInt(document.getElementById("rateSlider").value)
+        speech.Volume = CInt(document.getElementById("volSlider").value)
+
+        nm = document.getElementById("nameInput").value
+        If nm = "" Then nm = "User"
+
+        ' Pick first message for preview
+        msg = document.getElementById("messagesBox").value
+        msgLines = Split(msg, vbLf)
+        Dim firstMsg
+        firstMsg = "Welcome!"
+        For i = 0 To UBound(msgLines)
+            Dim cleaned
+            cleaned = Trim(Replace(msgLines(i), vbCr, ""))
+            If cleaned <> "" Then
+                firstMsg = cleaned
+                Exit For
+            End If
+        Next
+        firstMsg = Replace(firstMsg, "{name}", nm)
+
+        speech.Speak firstMsg
+        Set speech = Nothing
+    End Sub
+
+    Sub InstallStartup()
+        On Error Resume Next
+        Dim shell, startupPath, shortcutPath, sc
+        Set shell = CreateObject("WScript.Shell")
+        startupPath = shell.SpecialFolders("Startup")
+        shortcutPath = startupPath & "\WelcomeMessage.lnk"
+
+        Dim scriptPath
+        scriptPath = fso.GetParentFolderName(document.location.pathname) & "\Welcome.vbs"
+
+        Set sc = shell.CreateShortcut(shortcutPath)
+        sc.TargetPath = "wscript.exe"
+        sc.Arguments = """" & scriptPath & """"
+        sc.WorkingDirectory = fso.GetParentFolderName(scriptPath)
+        sc.Description = "Welcome Message at Startup"
+        sc.Save
+
+        If Err.Number = 0 Then
+            MsgBox "Shortcut created in Startup folder!" & vbCrLf & vbCrLf & _
+                   shortcutPath & vbCrLf & vbCrLf & _
+                   "The welcome message will play each time you log in.", _
+                   vbInformation, "Installed"
+        Else
+            MsgBox "Error creating shortcut: " & Err.Description, vbCritical, "Error"
+        End If
+    End Sub
+
+    Sub RemoveStartup()
+        On Error Resume Next
+        Dim shell, startupPath, shortcutPath
+        Set shell = CreateObject("WScript.Shell")
+        startupPath = shell.SpecialFolders("Startup")
+        shortcutPath = startupPath & "\WelcomeMessage.lnk"
+        If fso.FileExists(shortcutPath) Then
+            fso.DeleteFile shortcutPath
+            MsgBox "Startup shortcut removed.", vbInformation, "Uninstalled"
+        Else
+            MsgBox "No startup shortcut found.", vbInformation, "Info"
+        End If
+    End Sub
+
+    Sub UpdateRate()
+        document.getElementById("rateVal").innerText = document.getElementById("rateSlider").value
+    End Sub
+
+    Sub UpdateVol()
+        document.getElementById("volVal").innerText = document.getElementById("volSlider").value
+    End Sub
+</script>
+</head>
+<body>
+    <h2>&#128227; Welcome Message Settings</h2>
+
+    <div class="section">
+        <div class="section-title">Greeting</div>
+        <div>
+            <label for="nameInput">Name:</label>
+            <input type="text" id="nameInput" placeholder="(auto-detect from Windows username)" />
+            <div class="hint">Leave blank to auto-detect. Use any name you want.</div>
+        </div>
+        <div style="margin-top:10px">
+            <label>Messages:</label>
+            <div class="hint" style="margin-bottom:4px">One message per line. Use <b>{name}</b> as a placeholder. A random one is picked each time.</div>
+            <textarea id="messagesBox" placeholder="Welcome, {name}! Have a wonderful day!"></textarea>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Voice</div>
+        <div>
+            <label for="voiceSelect">Voice:</label>
+            <select id="voiceSelect"></select>
+        </div>
+        <div class="slider-row">
+            <label>Speed:</label>
+            <input type="range" id="rateSlider" min="-10" max="10" value="0" onchange="UpdateRate" />
+            <span class="slider-val" id="rateVal">0</span>
+        </div>
+        <div class="slider-row">
+            <label>Volume:</label>
+            <input type="range" id="volSlider" min="0" max="100" value="100" onchange="UpdateVol" />
+            <span class="slider-val" id="volVal">100</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Startup</div>
+        <button class="btn" onclick="InstallStartup">Add to Startup</button>
+        <button class="btn" onclick="RemoveStartup">Remove from Startup</button>
+        <div class="hint" style="margin-top:4px">Adds/removes a shortcut in your Windows Startup folder.</div>
+    </div>
+
+    <div class="btn-row">
+        <span class="status" id="statusMsg"></span>
+        <button class="btn" onclick="PreviewVoice">&#9654; Preview</button>
+        <button class="btn btn-primary" onclick="SaveConfig">Save</button>
+    </div>
+</body>
+</html>
