@@ -1,58 +1,100 @@
-# Welcome Script Collection
+# Windows Welcome Message
 
-## Overview
-This repository contains three VBScript files that provide a personalized text-to-speech (TTS) welcome message when a user logs into Windows. The scripts retrieve the logged-in username, extract the first name, and use the Windows Speech API (SAPI) to greet the user. 
+A text-to-speech welcome greeting for Windows that speaks a personalized message when you log in. Includes a GUI configuration tool — no coding required to customize.
 
-## Files Description
-1. **`Welcomefirstname_werrorhandling.vbs`**  
-   - Includes error handling to prevent script crashes.
-   - Prompts the user to select a voice from the available installed voices.
-   - If an error occurs, displays a message box with an error description.
+## Quick Start
 
-2. **`Welcome firstname.vbs`**  
-   - Retrieves the first name from the username.
-   - Uses a single predefined welcome message.
+1. **Download** this folder to any Windows PC
+2. **Double-click `Setup.bat`** (or `WelcomeConfig.hta` directly) to open the settings GUI
+3. Set your name, messages, voice, speed, and volume
+4. Click **"Add to Startup"** to auto-run at login
+5. Click **Preview** to hear it, then **Save**
 
-3. **`Welcome Random.vbs`**  
-   - Retrieves the first name from the username.
-   - Randomly selects one of three predefined welcome messages for variety.
+That's it. Works on any Windows 7/8/10/11 machine with no installs needed.
 
-## Installation (Run on Startup)
-To run the script automatically at startup, follow these steps:
+## Files
 
-### Method 1: Place in the Startup Folder (Recommended)
-1. **Open the Startup Folder**:  
-   Press `Win + R`, type:
-   ```
-   shell:startup
-   ```
-   and press `Enter`.
+| File | Purpose |
+|------|---------|
+| `Setup.bat` | Double-click to launch the config GUI (easy entry point) |
+| `Welcome.vbs` | Main script — reads `config.ini` and speaks the greeting |
+| `WelcomeConfig.hta` | GUI settings editor (name, messages, voice, speed, volume, startup install) |
+| `config.ini` | Configuration file (edit by hand or use the GUI) |
 
-2. **Copy the Script**:  
-   - Move or copy your desired `.vbs` script into the opened `Startup` folder.
-   - This ensures that the script runs automatically when the user logs in.
+### Legacy Scripts (Original Versions)
 
-### Method 2: Use Task Scheduler (For Admin Users)
-If you want more control over execution (e.g., running with admin privileges):
+| File | Description |
+|------|-------------|
+| `Welcome firstname.txt` | Simple single-message version |
+| `Welcome Random.txt` | Random message picker version |
+| `Welcomefirstname_werrorhandling.txt` | Version with error handling and voice selection |
 
-1. **Open Task Scheduler**:  
-   - Press `Win + S`, type `Task Scheduler`, and open it.
+## Configuration
 
-2. **Create a New Task**:  
-   - Click on `Create Basic Task`.
-   - Name it something like **Welcome Message**.
-   - Click `Next`, and select `When I log on`.
-   - Click `Next`, select `Start a program`, and browse to the `.vbs` file location.
-   - Finish the setup.
+### Using the GUI (`WelcomeConfig.hta`)
 
-3. **Optional**:  
-   - If you need admin rights, edit the task properties and check `Run with highest privileges`.
+Double-click to open. You can:
+
+- **Name** — Set a custom name or leave blank to auto-detect from your Windows username
+- **Messages** — Add multiple messages (one per line). A random one is picked each time. Placeholders: `{name}`, `{greeting}` (time-aware), `{day}` (day of week)
+- **Day-specific messages** — Prefix with `[Monday]`, `[Friday]`, etc. to make a message only play on that day
+- **Voice** — Pick from any installed Windows voice (David, Zira, Mark, etc.)
+- **Speed** — Adjust from -10 (very slow) to 10 (very fast)
+- **Volume** — Adjust from 0 to 100
+- **Preview** — Hear the message before saving
+- **Add/Remove from Startup** — One-click install/uninstall
+
+### Editing `config.ini` Directly
+
+```ini
+# Name to greet (leave blank to auto-detect from Windows username)
+name=Sarah
+
+# Voice name (partial match, e.g. "David", "Zira")
+voice=Zira
+
+# Speech rate: -10 (slowest) to 10 (fastest)
+rate=0
+
+# Volume: 0 to 100
+volume=100
+
+# Messages — placeholders: {name}, {greeting}, {day}
+message={greeting}, {name}! You turn boo-boos into woo-hoos!
+message=Hey there, {name}! Ready to make today great?
+
+# Day-specific messages (only play on that day)
+message=[Monday] Rise and shine, {name}! Let's conquer this week!
+message=[Friday] Happy Friday, {name}! You made it!
+```
+
+## How It Works
+
+1. `Welcome.vbs` reads settings from `config.ini` (same folder)
+2. If no name is set, it grabs the Windows username and extracts the first name
+3. Picks a random message from the list
+4. Replaces `{name}` with the actual name
+5. Uses the Windows Speech API (SAPI) to speak it aloud
+
+## Startup Installation
+
+### Option A: Use the GUI (Recommended)
+Click **"Add to Startup"** in `WelcomeConfig.hta`. It creates a shortcut in your Startup folder.
+
+### Option B: Manual
+1. Press `Win + R`, type `shell:startup`, press Enter
+2. Create a shortcut to `Welcome.vbs` in that folder
+
+### Option C: Task Scheduler
+1. Open Task Scheduler (`Win + S` → "Task Scheduler")
+2. Create Basic Task → "When I log on" → Start a program → browse to `Welcome.vbs`
 
 ## Troubleshooting
-- **No Sound?**  
-  Ensure that your speakers are on and SAPI voices are installed.
-- **Error Message?**  
-  Use the `Welcomefirstname_werrorhandling.vbs` version, which includes error handling.
+
+- **No sound?** Check that speakers are on. Run `WelcomeConfig.hta` and click Preview to test.
+- **Wrong name?** Set it explicitly in the GUI or `config.ini`.
+- **Want a different voice?** Install additional voices via Windows Settings → Time & Language → Speech.
 
 ## License
-This script is free to use and modify.
+
+Free to use and modify.
